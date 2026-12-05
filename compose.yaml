@@ -1,0 +1,45 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+
+    container_name: churn-backend
+    ports:
+      - "8000:8000"
+    networks:
+      - churn-network
+
+    healthcheck:
+      test:
+        ["CMD",
+        "python",
+        "-c",
+        "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+
+    container_name: churn-frontend
+    ports:
+      - "8501:8501"
+
+    environment:
+      API_URL : http://backend:8000/predict
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    networks:
+      - churn-network
+
+networks:
+  churn-network:
+    driver: bridge
